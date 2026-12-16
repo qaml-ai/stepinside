@@ -1,0 +1,21 @@
+{
+  "materials": [
+    "Scanned materials from Poly Haven, CC0 1.0",
+    "https://polyhaven.com/license",
+    "",
+    "brick     Rob Tuytel       https://polyhaven.com/a/white_sandstone_bricks_03",
+    "tile      Rob Tuytel       https://polyhaven.com/a/sandstone_blocks_08",
+    "shingle   Rob Tuytel       https://polyhaven.com/a/roof_slates_03",
+    "oak       Dimitrios Savva  https://polyhaven.com/a/wood_floor",
+    "",
+    "Lawn from ambientCG, CC0 1.0",
+    "https://docs.ambientcg.com/license/",
+    "",
+    "grass     ambientCG        https://ambientcg.com/a/Grass004",
+    "",
+    "The maps use adjusted colors and WebP compression. The -n suffix",
+    "denotes an OpenGL tangent-space normal map. The rug is an original",
+    "procedural design for this tour."
+  ],
+  "sky": "Kloofendal 48d Partly Cloudy (Pure Sky), Poly Haven, CC0 https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
+}

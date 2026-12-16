@@ -1,0 +1,416 @@
+@font-face {
+  font-family: Newsreader;
+  src: url(/glb/fonts/newsreader-latin-wght-normal.woff2) format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Sans";
+  src: url(/glb/fonts/dm-sans-latin-wght-normal.woff2) format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+
+/* The HUD is printed matter laid over the model: opaque paper labels, ink type,
+   and one sun-yellow marker for "where you are now". No blur, no scrims. */
+:root {
+  --left: max(24px, env(safe-area-inset-left));
+  --right: max(24px, env(safe-area-inset-right));
+  --top: calc(24px + env(safe-area-inset-top));
+  --bottom: calc(32px + env(safe-area-inset-bottom));
+  --above: calc(var(--bottom) + 64px);
+  --available: calc(100% - var(--left) - var(--right));
+  --rail: 52px;
+  --serif: Newsreader, "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --print: #fdfcf8;
+  --print-ink: #262621;
+  --mark: #f6c443;
+}
+body {
+  --paper: #fbf9f4;
+  --ink: #262621;
+  --muted: #6a6961;
+  --rule: rgb(38 38 33 / 15%);
+  --wash: rgb(38 38 33 / 7%);
+  --lift: 0 0 0 1px rgb(24 24 20 / 14%), 0 1px 1px rgb(24 24 20 / 22%), 0 12px 26px -12px rgb(24 24 20 / 55%);
+  margin: 0;
+  overflow: hidden;
+  background: #1f201c;
+  color: var(--ink);
+  font: 500 14px/1.3 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+/* The lighting buttons carry the state, so the theme needs no script. */
+body:has(#time button:nth-child(2).active) { --paper: #fcf5e6 }
+/* After dark the labels turn over to their ink side so they do not glare. */
+body:has(#time button:nth-child(3).active) {
+  --paper: #23241f;
+  --ink: #f3f0e6;
+  --muted: #a9a79c;
+  --rule: rgb(243 240 230 / 17%);
+  --wash: rgb(243 240 230 / 9%);
+  --lift: 0 0 0 1px rgb(243 240 230 / 13%), 0 12px 26px -12px #000;
+}
+canvas { display: block; width: 100vw; height: 100dvh; touch-action: none }
+
+header, #time, #views, #viewMenu, nav, #levels, aside, [role=status] {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 5px;
+  box-shadow: var(--lift);
+}
+button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  border: 0;
+  border-radius: 3px;
+  padding: 0 14px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (hover:hover) {
+  button:hover { background-color: var(--wash) }
+  #views:hover { background-color: color-mix(in srgb, var(--paper) 93%, var(--ink)) }
+  #walk:not(.reset):hover { background-color: color-mix(in srgb, var(--ink) 84%, var(--paper)) }
+  #levels .active:hover { background-color: var(--mark) }
+}
+button:active { opacity: .75 }
+:is(button, a):focus-visible { outline: 2px solid var(--ink); outline-offset: -3px }
+#walk:not(.reset):focus-visible { outline-color: var(--paper) }
+:is(#compare, #pins button):focus-visible { outline: 3px solid var(--mark); outline-offset: 2px }
+/* Ink on yellow or on the print, whatever the theme. */
+:is(dialog button, #levels .active):focus-visible { outline-color: var(--print-ink) }
+
+/* Address plate. Drags pass through it to the model. */
+header {
+  position: fixed;
+  z-index: 1;
+  top: var(--top);
+  left: var(--left);
+  max-width: min(400px, var(--available) - var(--rail) - 10px);
+  padding: 14px 18px 13px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+h1 { margin: 0; font: 500 26px/1.06 var(--serif); letter-spacing: -.018em; text-wrap: balance }
+h1 span:first-of-type { display: none }
+h1 span:last-child { display: block; margin-top: 6px; font: 500 14px/1.25 var(--sans); letter-spacing: 0 }
+#address:empty, #facts:empty { display: none }
+#address { margin-top: 4px; font-size: 13px; color: var(--muted) }
+#facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: 2px;
+  margin: 11px 0 0;
+  padding-top: 9px;
+  border-top: 1px solid var(--rule);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+#facts span { white-space: nowrap }
+#facts i { flex: none; width: 1px; height: 11px; margin: 0 10px; background: var(--rule); font-size: 0; overflow: hidden }
+
+/* Right rail: a sun-height gauge, then view tools. */
+.rail {
+  position: fixed;
+  z-index: 1;
+  top: var(--top);
+  right: var(--right);
+  width: var(--rail);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#time { position: relative; display: flex; flex-direction: column; padding: 4px }
+/* The sun's drop, and the horizon it sets on at golden hour. */
+#time::before { content: ""; position: absolute; left: 50%; top: 26px; bottom: 26px; border-left: 1px dashed var(--muted); opacity: .7 }
+#time::after { content: ""; position: absolute; left: 5px; right: 5px; top: 70px; border-top: 1px solid var(--muted); opacity: .7 }
+#time button { position: relative; z-index: 1; width: 44px; padding: 0; border-radius: 50%; color: var(--muted); background: none }
+#time button::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--paper) }
+#time button svg { position: relative; width: 20px; height: 20px }
+#time button:not(.active):hover { color: var(--ink) }
+#time .active { color: var(--print-ink) }
+#time .active::before { background: var(--mark); box-shadow: inset 0 0 0 1px rgb(38 38 33 / 30%) }
+#viewControls { position: relative }
+#views { width: var(--rail); height: var(--rail); flex-direction: column; gap: 3px; padding: 2px 0 0; border-radius: 5px; font-size: 10.5px; letter-spacing: .01em }
+#views[aria-expanded=true] { background: color-mix(in srgb, var(--paper) 88%, var(--ink)) }
+#viewMenu { position: absolute; top: 0; right: calc(100% + 8px); width: 172px; padding: 4px }
+#viewMenu button, aside button { justify-content: flex-start }
+#viewMenu button { width: 100% }
+#viewMenu .active::after, aside [aria-current]::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--mark);
+  box-shadow: 0 0 0 1px rgb(38 38 33 / 40%);
+}
+
+/* The listing photo for this spot, left on the scene like a print. */
+#compare {
+  position: fixed;
+  z-index: 1;
+  right: var(--right);
+  bottom: var(--bottom);
+  width: 108px;
+  height: auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 5px 5px 7px;
+  border-radius: 2px;
+  background: var(--print);
+  color: var(--print-ink);
+  box-shadow: 0 0 0 1px rgb(24 24 20 / 14%), 0 1px 1px rgb(24 24 20 / 22%), 0 12px 26px -12px rgb(24 24 20 / 55%);
+  font-size: 11.5px;
+  line-height: 1;
+  rotate: 2.5deg;
+}
+#compare:hover { background: var(--print); rotate: 0deg; translate: 0 -3px }
+.print { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; background: #dedacf; color: #8b887d }
+.print > * { grid-area: 1 / 1 }
+.print img { width: 100%; height: 100%; object-fit: cover }
+
+/* A caption on the frame edge, set like a photo credit. */
+footer {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  writing-mode: vertical-rl;
+  transform: translateY(-50%) rotate(180deg);
+  padding: 10px 3px;
+  border-radius: 3px 0 0 3px;
+  background: rgb(31 32 28 / 80%);
+  color: #f3f0e6;
+  font-size: 10.5px;
+  line-height: 1.2;
+  letter-spacing: .02em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Wayfinding along the bottom. Navigation stays put while panels above it come and go. */
+nav, #levels, #hint, aside, [role=status] {
+  position: fixed;
+  bottom: var(--above);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: var(--available);
+  width: max-content;
+}
+nav, #levels { display: flex; align-items: center; padding: 4px }
+nav { bottom: var(--bottom) }
+nav:has(#next:not([hidden])) { width: 440px }
+#previous, #next { width: 40px; flex: none; padding: 0 }
+#walk { flex: 1; min-width: 0; padding: 0 16px 0 18px; background: var(--ink); color: var(--paper); font-weight: 600 }
+#walk span { overflow: hidden; text-overflow: ellipsis }
+#walk.reset svg:last-child, #walk:not(.reset) .resetIcon { display: none }
+/* Inside, the button becomes the room sign: name, then your place on the route. */
+#walk.reset {
+  display: grid;
+  grid-template-columns: auto minmax(0, auto);
+  justify-content: center;
+  align-content: center;
+  column-gap: 9px;
+  row-gap: 1px;
+  padding: 0 8px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+}
+#walk.reset .resetIcon { grid-row: 1 / span 2; align-self: center; width: 15px; height: 15px; color: var(--muted) }
+#walk.reset span { font: 500 18px/1.1 var(--serif); letter-spacing: -.01em }
+#walk.reset[data-count]::after { content: attr(data-count); grid-column: 2; font: 500 10.5px/1.1 var(--sans); color: var(--muted); font-variant-numeric: tabular-nums }
+#places { position: relative; padding: 0 14px 0 12px }
+#places[aria-expanded=true] { background: color-mix(in srgb, var(--paper) 88%, var(--ink)) }
+nav:has(#walk.reset) #places { margin-left: 5px }
+nav:has(#walk.reset) #places::before { content: ""; position: absolute; left: -3px; top: 9px; bottom: 9px; border-left: 1px solid var(--rule) }
+#levels { gap: 2px; overflow-x: auto; scrollbar-width: thin }
+#levels button { font-size: 13.5px }
+#levels .active { background: var(--mark); color: var(--print-ink) }
+#hint {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 5px;
+  padding: 9px 4px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 12.5px;
+  line-height: 1.25;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 10px 22px -12px #000b;
+}
+#hint span { padding: 0 11px }
+#hint span + span { border-left: 1px solid color-mix(in srgb, var(--paper) 28%, transparent) }
+#hint kbd { margin-right: 5px; padding: 1px 5px 2px; border: 1px solid color-mix(in srgb, var(--paper) 45%, transparent); border-radius: 3px; font: 600 11px/1 var(--sans); letter-spacing: .04em }
+[role=status] { z-index: 3; bottom: 50%; transform: translate(-50%, 50%); max-width: min(340px, var(--available)); padding: 15px 22px 16px; text-align: center; font: 500 18px/1.3 var(--serif) }
+
+/* Place directory */
+aside {
+  z-index: 2;
+  width: 440px;
+  max-height: min(65dvh, 100dvh - var(--above) - var(--hud-bottom, 0px) - 12px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  touch-action: pan-x pan-y;
+  padding: 6px;
+}
+aside[aria-hidden=true] { opacity: 0; visibility: hidden; transform: translate(-50%, 8px); pointer-events: none }
+aside small { display: block; padding: 11px 12px 6px; font: 500 18px/1.1 var(--serif); letter-spacing: -.01em; text-transform: capitalize }
+aside div + small { margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--rule) }
+aside div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 4px }
+aside button { height: auto; min-height: 42px; padding: 6px 12px; text-align: left; white-space: normal; overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.2 }
+aside [aria-current] { background: var(--wash); font-weight: 600 }
+
+/* Markers on the model, the joystick and the photo sheet keep fixed colours. */
+#pins { position: fixed; inset: 0; pointer-events: none }
+#pins button { position: absolute; transform: translate(-50%, -50%); width: 44px; padding: 0; border-radius: 50%; background: none; pointer-events: auto }
+#pins button::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--print);
+  box-shadow: 0 0 0 1.5px var(--print-ink), 0 0 0 6px rgb(253 252 248 / 38%), 0 2px 9px 4px #0005;
+}
+#pins button::after {
+  content: attr(aria-label);
+  position: absolute;
+  left: 36px;
+  top: 50%;
+  translate: -4px -50%;
+  padding: 6px 10px 7px;
+  border-radius: 3px;
+  background: var(--print);
+  color: var(--print-ink);
+  font: 500 16px/1 var(--serif);
+  box-shadow: 0 0 0 1px rgb(24 24 20 / 14%), 0 8px 18px -8px rgb(24 24 20 / 60%);
+  opacity: 0;
+  pointer-events: none;
+}
+#pins .flip::after { left: auto; right: 36px; translate: 4px -50% }
+#pins button:focus-visible::before { background: var(--mark) }
+#pins button:focus-visible::after { opacity: 1; translate: 0 -50% }
+@media (hover:hover) {
+  #pins button:hover { background: none }
+  #pins button:hover::before { background: var(--mark); transform: scale(1.2) }
+  #pins button:hover::after { opacity: 1; translate: 0 -50% }
+}
+#stick {
+  display: none;
+  position: fixed;
+  bottom: var(--above);
+  left: var(--left);
+  padding: 0;
+  touch-action: none;
+  border-radius: 50%;
+  background: rgb(31 32 28 / 36%);
+  box-shadow: inset 0 0 0 1.5px rgb(253 252 248 / 85%), 0 6px 16px -6px #0008;
+}
+#stick div { width: 34px; height: 34px; margin: 25px; border-radius: 50%; background: var(--print); box-shadow: 0 1px 4px #0007 }
+dialog {
+  max-width: 94vw;
+  padding: 10px 10px 0;
+  border: 0;
+  border-radius: 2px;
+  overflow: visible;
+  background: var(--print);
+  color: var(--print-ink);
+  box-shadow: 0 30px 70px -20px #000;
+}
+dialog::backdrop { background: rgb(24 25 21 / 88%) }
+dialog::after { content: attr(aria-label); display: block; padding: 15px 96px 16px 4px; font: 500 17px/1.1 var(--serif); letter-spacing: -.01em }
+dialog p { margin: 0; padding: 72px 24px; min-width: min(300px, 80vw); background: #e7e3d8; color: #6a6961; text-align: center }
+dialog img { display: block; max-width: calc(94vw - 20px); max-height: calc(88dvh - 60px) }
+dialog button { position: absolute; right: 6px; bottom: 4px; height: 40px; padding: 0 12px; font-size: 13.5px }
+dialog button:hover { background: rgb(38 38 33 / 8%) }
+
+@media (prefers-reduced-motion:no-preference) {
+  header, #time, #time button::before, #views, #viewMenu, nav, #levels, aside, #walk { transition: background-color .35s, color .35s }
+  aside { transition: transform .18s, opacity .18s, visibility .18s, background-color .35s, color .35s }
+  button { transition: background-color .15s }
+  #compare { transition: rotate .2s, translate .2s }
+  #pins button::before { transition: transform .15s, background-color .15s }
+  #pins button::after { transition: opacity .15s, translate .15s }
+}
+
+@media (max-width: 880px) {
+  /* The print moves up beside the bar rather than crowding it. */
+  #compare { bottom: calc(var(--above) + 4px); width: 88px; font-size: 10.5px; padding: 4px 4px 6px; gap: 5px }
+}
+@media (max-width: 650px) {
+  :root {
+    --left: max(12px, env(safe-area-inset-left));
+    --right: max(12px, env(safe-area-inset-right));
+    --top: calc(12px + env(safe-area-inset-top));
+    --bottom: calc(26px + env(safe-area-inset-bottom));
+  }
+  header { padding: 11px 14px 10px; max-width: calc(var(--available) - var(--rail) - 8px) }
+  h1 { font-size: 22px }
+  h1 span:last-child { margin-top: 5px; font-size: 13px }
+  #address { font-size: 12px }
+  #facts { margin-top: 9px; padding-top: 8px; font-size: 12px }
+  #facts i { margin: 0 8px }
+  nav:has(#walk.reset) #places { flex-direction: column; gap: 2px; padding: 0 9px; font-size: 10.5px }
+  #walk.reset { padding: 0 4px }
+  #walk.reset span { font-size: 17px }
+  #levels button { padding: 0 12px; font-size: 13px }
+  aside button { padding: 6px 10px; font-size: 13px }
+  #hint { bottom: calc(var(--above) + 108px); font-size: 12px }
+  #hint span { padding: 0 7px }
+  /* The directory covers the edge caption on a phone. */
+  body:has(aside[aria-hidden=false], #hint:not([hidden])) footer { visibility: hidden }
+}
+@media (any-pointer:coarse) {
+  #stick:not([hidden]) { display: block }
+}
+@media (max-width: 370px) {
+  #walk { padding: 0 12px }
+  #hint span + span { border-left: 0 }
+  #facts i { margin: 0 6px }
+}
+@media (max-height: 520px) {
+  :root { --top: max(8px, env(safe-area-inset-top)); --bottom: max(20px, env(safe-area-inset-bottom)) }
+  header { padding: 9px 14px 8px }
+  h1 { font-size: 20px }
+  #facts { margin-top: 7px; padding-top: 6px }
+  /* Short screens: lay the rail down along the top edge. */
+  .rail { flex-direction: row; width: auto }
+  #time { flex-direction: row }
+  #time::before { left: 26px; right: 26px; top: 50%; bottom: auto; border-left: 0; border-top: 1px dashed var(--muted) }
+  #time::after { left: 70px; right: auto; top: 5px; bottom: 5px; border-top: 0; border-left: 1px solid var(--muted) }
+  #viewMenu { top: calc(100% + 8px); right: 0 }
+  header { max-width: min(400px, var(--available) - 270px) }
+  #hint { bottom: calc(var(--above) + 4px) }
+  /* No height for an edge caption beside the plate and joystick: lay it in the corner under them. */
+  footer { left: env(safe-area-inset-left); top: auto; bottom: 0; writing-mode: horizontal-tb; transform: none; padding: 2px 8px; border-radius: 0 3px 0 0 }
+}

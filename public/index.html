@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+    <script src="/page.js" defer></script>
+    <title>stepinside — Zillow to 3D</title>
+    <meta
+      name="description"
+      content="Turn a property listing or street address into an interactive, approximate 3D walkthrough. Explore rooms, view a floor plan and share your tour."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://stepinside.app/" />
+    <meta property="og:title" content="stepinside — Zillow to 3D" />
+    <meta property="og:description" content="Turn a listing or street address into an interactive 3D walkthrough you can share." />
+    <meta property="og:image" content="https://stepinside.app/day.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="stepinside — Zillow to 3D" />
+    <meta name="twitter:description" content="Turn a listing or street address into an interactive 3D walkthrough you can share." />
+    <meta name="twitter:image" content="https://stepinside.app/day.jpg" />
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/home.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="cube" viewBox="0 0 24 24">
+        <path d="M2.7 6.8 12 1.6l9.3 5.2v10.4L12 22.4l-9.3-5.2ZM12 22V12l9-5m-18 0 9 5" />
+      </symbol>
+      <symbol id="link" viewBox="0 0 24 24">
+        <path
+          d="M14 11a4.7 4.7 0 0 0-7-.1l-3.5 3.5a4.6 4.6 0 0 0 6.4 6.4l2.6-2.6M10 13a4.7 4.7 0 0 0 7 .1l3.5-3.5a4.6 4.6 0 0 0-6.4-6.4l-2.6 2.6"
+        />
+      </symbol>
+    </svg>
+    <header>
+      <nav class="wrap">
+        <a href="/" class="brand"><img src="/mark.svg" width="37" height="37" alt="" />stepinside</a>
+        <a href="#gallery">Gallery</a>
+        <button id="explain">How it works</button>
+        <a class="github" title="Star on GitHub" aria-label="Star on GitHub" href="https://github.com/qaml-ai/stepinside"><span>Star on</span> GitHub</a>
+        <button id="history">
+          <svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7m8-10v5l3 2" /></svg>My tours
+        </button>
+      </nav>
+    </header>
+    <main>
+      <div class="hero">
+        <img src="/architecture.webp" alt="" fetchpriority="high" class="illustration" />
+        <div class="wrap">
+          <div class="intro">
+            <h1>Step inside any<br /><em>listing or address.</em></h1>
+            <p>Turn a listing link or street address into an interactive 3D walkthrough.</p>
+            <form id="create">
+              <div class="composer">
+                <div class="input">
+                  <svg><use href="#link" /></svg>
+                  <input
+                    id="url"
+                    name="url"
+                    aria-label="Listing URL or street address"
+                    required
+                    maxlength="2048"
+                    type="text"
+                    placeholder="Paste a Zillow, Airbnb, Redfin link, or any street address…"
+                    autocomplete="off"
+                  />
+                  <button type="button" id="locate" aria-label="Use my current location"
+                    title="Use my current location via OpenStreetMap">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="8" />
+                      <circle cx="12" cy="12" r="3" />
+                      <path d="M12 1v3m0 16v3M1 12h3m16 0h3" />
+                    </svg>
+                  </button>
+                  <button type="button" id="paste">
+                    <svg viewBox="0 0 24 24">
+                      <rect x="8" y="3" width="8" height="4" rx="1.5" />
+                      <path
+                        d="M8 5H6a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"
+                      /></svg
+                    >Paste
+                  </button>
+                </div>
+                <a id="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap</a>
+                <div class="actions">
+                  <button class="cta" id="go" type="submit">
+                    Generate 3D
+                  </button>
+                  <a class="cta example" href="/house/roscomare">
+                    <svg aria-hidden="true"><use href="#cube" /></svg>Try an example
+                  </a>
+                </div>
+              </div>
+              <p class="notice">Tours and addresses are public and may appear in the gallery.</p>
+              <p class="notice" id="account" hidden>Signed in as <span id="accountEmail"></span> · <button type="button" id="logout">Sign out</button></p>
+              <div id="alert" role="alert"></div>
+              <section id="progress" hidden>
+                <div class="timings">
+                  <div>camelRun<b id="camelTime">—</b></div>
+                </div>
+                <p id="state" role="status"></p>
+                <ol id="steps"></ol>
+                <a id="view" class="cta" hidden
+                  >Open walkthrough</a>
+              </section>
+            </form>
+          </div>
+        </div>
+      </div>
+      <section class="wrap" id="gallery" aria-label="Gallery">
+        <div class="preview">
+          <a href="/house/roscomare" aria-label="Explore 1508 Roscomare Road"
+            ><img id="shot" src="/day.jpg" alt="Poolside exterior of the Roscomare model"
+          /></a>
+          <span class="badge"
+            ><svg><use href="#cube" /></svg>3D Tour</span
+          >
+          <div id="slides" aria-label="Preview images"></div>
+          <button id="prev" aria-label="Previous image">
+            <svg aria-hidden="true" viewBox="0 0 16 16">
+              <path d="M5 3.8Q5 2.5 6.1 3.2L12 7.1Q13.3 8 12 8.9L6.1 12.8Q5 13.5 5 12.2Z" />
+            </svg>
+          </button>
+          <button id="next" aria-label="Next image">
+            <svg aria-hidden="true" viewBox="0 0 16 16">
+              <path d="M5 3.8Q5 2.5 6.1 3.2L12 7.1Q13.3 8 12 8.9L6.1 12.8Q5 13.5 5 12.2Z" />
+            </svg>
+          </button>
+        </div>
+        <div class="feature">
+          <div class="eyebrow">Featured walkthrough</div>
+          <h2>1508 Roscomare Rd</h2>
+          <p class="place">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 22S4 14 4 10a8 8 0 1 1 16 0c0 4-8 12-8 12Z" />
+              <circle cx="12" cy="10" r="2.7" /></svg
+            >Bel-Air, Los Angeles, CA
+          </p>
+          <div class="facts">
+            <span
+              ><svg viewBox="0 0 24 24">
+                <path
+                  d="M2 19V13a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v6M2 16h20M4 11V5h16v6M7 11V8h10v3m-5-3v3"
+                /></svg
+              >4 beds</span
+            >
+            <span
+              ><svg viewBox="0 0 24 24">
+                <path
+                  d="M2 12h20m-19 0 1 4a4 4 0 0 0 4 3h8a4 4 0 0 0 4-3l1-4M6 21l1-2m10 0 1 2M5 12V5a2.5 2.5 0 0 1 5 0m-2 1h4"
+                /></svg
+              >5 baths</span
+            >
+            <span
+              ><svg viewBox="0 0 24 24">
+                <path d="M3 10V3h7m4 0h7v7m0 4v7h-7m-4 0H3v-7M7 17 17 7m-5 0h5v5" /></svg
+              >~6,000 ft²</span
+            >
+          </div>
+          <a href="/house/roscomare" class="explore"
+            >Explore walkthrough</a>
+        </div>
+      </section>
+      <section class="wrap" id="latest" hidden>
+        <h2>Recent walkthroughs</h2>
+        <div id="houses"></div>
+      </section>
+    </main>
+    <footer class="wrap">
+      Layouts are approximate and based on listing information. <span>stepinside is independent of Zillow.</span>
+    </footer>
+    <dialog id="login" aria-labelledby="loginTitle">
+      <button class="close" aria-label="Close">×</button>
+      <h2 id="loginTitle">Sign in to create</h2>
+      <p id="property"></p>
+      <form id="send">
+        <label for="email">Email address</label>
+        <input id="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com" />
+        <div id="challenge"></div>
+        <div id="challengeError" role="alert"></div>
+        <button class="cta" disabled>Send sign-in link</button>
+      </form>
+      <p id="instructions" role="status"></p>
+      <button class="cta" id="confirm" hidden>Sign in &amp; generate</button>
+      <p id="problem" role="alert"></p>
+    </dialog>
+    <dialog id="help">
+      <button class="close" aria-label="Close">×</button>
+      <h2>How it works</h2>
+      <ol>
+        <li>Paste a property link or enter a street address to start a public tour. If you’re signed out, use the link we email you to confirm the listing.</li>
+        <li>One camelRun agent researches the home, writes a Three.js scene and tests it. It usually takes several minutes.</li>
+        <li>
+          Open the tour, jump between rooms or switch to a floor plan. Anyone with the share link can see the
+          tour. Layouts and furnishings are interpretations.
+        </li>
+      </ol>
+    </dialog>
+    <dialog id="recent">
+      <button class="close" aria-label="Close">×</button>
+      <h2>My tours</h2>
+      <p>Saved in this browser</p>
+      <div id="list"></div>
+    </dialog>
+  </body>
+</html>
